@@ -23,13 +23,14 @@ def check(
     html_out: Path | None = typer.Option(None, "--html", help="Write an HTML report here."),
     json_out: Path | None = typer.Option(None, "--json", help="Write a JSON report here."),
     outlier_method: str = typer.Option("iqr", "--outliers", help="iqr or zscore"),
-    chunksize: int | None = typer.Option(None, "--chunksize", help="Read large files in chunks of N rows."),
+    chunksize: int | None = typer.Option(None, "--chunksize", help="Stream large files in chunks of N rows (disk-backed)."),
+    encoding: str = typer.Option("utf-8", "--encoding", help="CSV text encoding."),
 ) -> None:
     """Check a CSV file and print a quality summary."""
     try:
         report = check_csv(csv_file, outlier_method=outlier_method,
-                           chunksize=chunksize)
-    except (FileNotFoundError, ValueError) as exc:
+                           chunksize=chunksize, encoding=encoding)
+    except (FileNotFoundError, ValueError, OSError) as exc:
         typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from exc
     typer.echo(f"Source: {report.source}")

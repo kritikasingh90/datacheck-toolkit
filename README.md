@@ -19,10 +19,12 @@ sanity check before analysis or modelling.
 - Statistical summaries (mean, median, std, min, max)
 - Outlier detection with configurable method (`iqr` or `zscore`)
 - JSON and HTML reports
-- Streaming mode for large CSV files (`--chunksize`): one chunk in memory at
-  a time; row/missing/duplicate/unique counts and mean/std/min/max are exact,
-  while median and outlier counts are reservoir-sample estimates for very
-  large columns (flagged as `stats_approximate` in reports)
+- Streaming mode for large CSV files (`--chunksize`): one chunk in RAM at a
+  time with exact unique/duplicate tracking in a temporary SQLite database
+  (deleted afterwards); row/missing/duplicate/unique counts and
+  mean/std/min/max are exact, while median and outlier counts are
+  reservoir-sample estimates for very large columns (flagged as
+  `stats_approximate` in reports)
 - Simple CLI and a small Python API
 
 ## Installation
@@ -60,7 +62,7 @@ Source: examples/sample_customers.csv
 Rows: 8  Columns: 5
 Duplicate rows: 1
 Missing cells: 2
-Quality score: 92.75/100
+Quality score: 94.61/100
   customer_id: type=numeric missing=0 unique=7 mismatches=0 outliers=0
   ...
 ```
@@ -68,13 +70,15 @@ Quality score: 92.75/100
 ## Known limitations
 
 - CSV input only (Excel/Parquet planned).
-- Streaming mode memory grows with the number of distinct values/rows
-  (needed for exact unique/duplicate counts), not with file size.
-  Measured on a synthetic 200,000-row CSV: peak traced memory 32.5 MB
-  in-memory vs 27.8 MB streaming (chunksize 5,000); the gap widens as
-  files grow beyond RAM.
-- Quality score is a simple heuristic (missing-cell and duplicate
-  penalties), not a universal standard.
+- Streaming mode uses temporary disk space proportional to distinct
+  values/rows; RAM stays bounded by chunk size plus fixed-size samples.
+  Measured peak RSS (synthetic CSV, all-distinct names, chunksize 5,000;
+  includes ~78 MB Python/pandas baseline): 50k rows — 84.0 MB in-memory
+  vs 77.7 MB streaming; 200k rows — 128.2 MB in-memory vs 77.9 MB
+  streaming. Streaming is slower (disk-backed exact tracking).
+- Quality score is a documented heuristic (penalties: missing cells 40,
+  duplicate rows 25, type mismatches 25, outliers 10), not a universal
+  standard.
 
 ## Development
 

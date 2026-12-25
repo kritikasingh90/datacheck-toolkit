@@ -109,3 +109,53 @@ def test_empty_and_malformed(tmp_path):
     bad.write_text('a,b\n"unclosed,2\n')
     with pytest.raises((ValueError, Exception)):
         check_csv(bad)
+
+
+def test_date_validation_consistent_modes(tmp_path):
+    path = tmp_path / "dates.csv"
+    path.write_text(
+        "d\n2024-02-29\n2023-02-29\n2026-13-01\n2026-04-31\n2026-01-15\n"
+        "2026-12-31\n2025-06-15\n2025-07-15\n2025-08-15\n2025-09-15\n"
+    )
+    exact = check_csv(path)
+    streamed = check_csv(path, chunksize=3)
+    for rep in (exact, streamed):
+        assert rep.column_reports["d"]["expected_type"] == "date"
+        assert rep.column_reports["d"]["type_mismatches"] == 3
+
+
+def test_chunksize_validation(tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("a\n1\n")
+    with pytest.raises(ValueError):
+        check_csv(path, chunksize=0)
+    with pytest.raises(ValueError):
+        check_csv(path, chunksize=-5)
+
+
+def test_unicode_and_case_variants_streaming(tmp_path):
+    path = tmp_path / "u.csv"
+    path.write_text("city\nदिल्ली\nDelhi\ndelhi\nDELHI\nमुंबई\n", encoding="utf-8")
+    streamed = check_csv(path, chunksize=2)
+    exact = check_csv(path)
+    assert streamed.column_reports["city"]["unique"] == 5
+    assert streamed.column_reports["city"]["case_variants"] == \
+        exact.column_reports["city"]["case_variants"] == 1
+
+
+def test_streaming_memory_bounded(tmp_path):
+    import tracemalloc
+    path = tmp_path / "big.csv"
+    with path.open("w") as fh:
+        fh.write("id,value\n")
+        for i in range(60_000):
+            fh.write(f"{i},value-{i}\n")
+    tracemalloc.start()
+    report = check_csv(path, chunksize=1000)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert report.rows == 60_000
+    assert report.column_reports["value"]["unique"] == 60_000
+    # Disk-backed tracking: peak Python memory stays well below the
+    # size of holding all distinct values in RAM sets.
+    assert peak < 25 * 1024 * 1024
