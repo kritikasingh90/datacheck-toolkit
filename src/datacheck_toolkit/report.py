@@ -11,7 +11,7 @@ from .core import QualityReport
 
 def write_json(report: QualityReport, path: str | Path) -> Path:
     path = Path(path)
-    path.write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+    path.write_text(json.dumps(report.to_dict(), indent=2, allow_nan=False), encoding="utf-8")
     return path
 
 
