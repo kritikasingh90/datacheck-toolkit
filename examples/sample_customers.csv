@@ -1,0 +1,9 @@
+customer_id,name,email,age,city
+1,Asha Rao,asha@example.com,29,Delhi
+2,Ravi Kumar,ravi@example.com,34,delhi
+3,Meena Iyer,meena@example.com,,Chennai
+4,John Mathew,john@example.com,41,Kochi
+4,John Mathew,john@example.com,41,Kochi
+5,Sara Khan,not-an-email,27,Mumbai
+6,Dev Patel,dev@example.com,150,Surat
+7,,nina@example.com,31,Pune

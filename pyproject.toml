@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datacheck-toolkit"
+version = "0.1.0"
+description = "Python data quality toolkit for CSV datasets"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Kritika Singh" }]
+dependencies = ["pandas>=2.0", "numpy>=1.24", "typer>=0.12"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+datacheck = "datacheck_toolkit.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datacheck_toolkit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
