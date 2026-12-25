@@ -19,14 +19,17 @@ sanity check before analysis or modelling.
 - Statistical summaries (mean, median, std, min, max)
 - Outlier detection with configurable method (`iqr` or `zscore`)
 - JSON and HTML reports
-- Chunked reading for large CSV files
+- Streaming mode for large CSV files (`--chunksize`): one chunk in memory at
+  a time; row/missing/duplicate/unique counts and mean/std/min/max are exact,
+  while median and outlier counts are reservoir-sample estimates for very
+  large columns (flagged as `stats_approximate` in reports)
 - Simple CLI and a small Python API
 
 ## Installation
 
+Not yet published to PyPI — install from source:
+
 ```bash
-pip install datacheck-toolkit   # once published to PyPI
-# or from source:
 git clone https://github.com/kritikasingh90/datacheck-toolkit
 cd datacheck-toolkit
 pip install -e .
@@ -61,6 +64,17 @@ Quality score: 92.75/100
   customer_id: type=numeric missing=0 unique=7 mismatches=0 outliers=0
   ...
 ```
+
+## Known limitations
+
+- CSV input only (Excel/Parquet planned).
+- Streaming mode memory grows with the number of distinct values/rows
+  (needed for exact unique/duplicate counts), not with file size.
+  Measured on a synthetic 200,000-row CSV: peak traced memory 32.5 MB
+  in-memory vs 27.8 MB streaming (chunksize 5,000); the gap widens as
+  files grow beyond RAM.
+- Quality score is a simple heuristic (missing-cell and duplicate
+  penalties), not a universal standard.
 
 ## Development
 

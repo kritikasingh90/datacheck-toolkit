@@ -62,3 +62,50 @@ def test_chunked_reading(tmp_path):
     path.write_text("n\n" + "\n".join(str(i) for i in range(100)) + "\n")
     report = check_csv(path, chunksize=10)
     assert report.rows == 100
+
+
+def test_invalid_dates_and_inf(tmp_path):
+    path = tmp_path / "d.csv"
+    path.write_text(
+        "when,amount\n2026-01-01,10\n2026-13-45,inf\n2026-02-02,20\n"
+        "2026-03-03,30\n2026-04-04,40\n2026-05-05,50\n2026-06-06,60\n"
+        "2026-07-07,70\n2026-08-08,80\n2026-09-09,90\n"
+    )
+    report = check_csv(path)
+    assert report.column_reports["when"]["expected_type"] == "date"
+    assert report.column_reports["when"]["type_mismatches"] == 1
+    assert report.column_reports["amount"]["type_mismatches"] == 1
+
+
+def test_streaming_matches_in_memory(tmp_path):
+    rows = ["id,name,score"]
+    for i in range(5000):
+        rows.append(f"{i % 1000},user{i % 50},{i % 97}")
+    rows.append("1,user1,1")  # duplicate across chunks
+    rows.append(",,")          # missing values
+    path = tmp_path / "large.csv"
+    path.write_text("\n".join(rows) + "\n")
+    exact = check_csv(path)
+    streamed = check_csv(path, chunksize=250)
+    assert streamed.rows == exact.rows == 5002
+    assert streamed.duplicate_rows == exact.duplicate_rows
+    assert streamed.total_missing == exact.total_missing == 3
+    for col in exact.column_reports:
+        assert streamed.column_reports[col]["unique"] == \
+            exact.column_reports[col]["unique"]
+        assert streamed.column_reports[col]["missing"] == \
+            exact.column_reports[col]["missing"]
+    assert streamed.column_reports["score"]["stats"]["mean"] == \
+        pytest.approx(exact.column_reports["score"]["stats"]["mean"], abs=0.01)
+
+
+def test_empty_and_malformed(tmp_path):
+    header_only = tmp_path / "h.csv"
+    header_only.write_text("a,b,c\n")
+    report = check_csv(header_only)
+    assert report.rows == 0
+    assert report.column_reports["a"]["expected_type"] == "empty"
+    bad = tmp_path / "bad.csv"
+    bad.write_text('a,b\n"unclosed,2\n')
+    with pytest.raises((ValueError, Exception)):
+        check_csv(bad)
