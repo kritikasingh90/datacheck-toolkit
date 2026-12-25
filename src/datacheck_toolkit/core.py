@@ -88,8 +88,9 @@ def _outliers_zscore(values: pd.Series, threshold: float = 3.0) -> int:
 
 
 def _column_report(series: pd.Series, outlier_method: str) -> dict[str, Any]:
-    missing = int(series.isna().sum() + (series.astype(str).str.strip() == "").sum()
-                  - series.isna().sum()) if series.dtype == object else int(series.isna().sum())
+    non_missing = series.dropna()
+    empty = int((non_missing.astype(str).str.strip() == "").sum())
+    missing = int(series.isna().sum()) + empty
     expected = _infer_expected_type(series)
     report: dict[str, Any] = {
         "dtype": str(series.dtype),
